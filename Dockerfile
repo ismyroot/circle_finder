@@ -24,6 +24,7 @@ USER root
 
 # 解压与 make 仅在 docker build 时发生；目录可任选可写临时路径（常见写法为 /tmp，亦可 /usr/src/build 等）。
 # 最终二进制由 --prefix=/usr/local 与 PREFIX=/usr/local 安装，与「当前工作目录」无关，也不对应宿主机 /home/ubuntu/...。
+# 三个包分多条 RUN：单步耗时更短、失败重试时可复用已完成层（避免一步超时整段重做）。
 RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
@@ -34,7 +35,9 @@ RUN set -eux; \
         libbz2-dev \
         liblzma-dev \
         libcurl4-openssl-dev \
-        libssl-dev; \
+        libssl-dev
+
+RUN set -eux; \
     cd /tmp; \
     wget -q "https://github.com/samtools/samtools/releases/download/${SAMTOOLS_VERSION}/samtools-${SAMTOOLS_VERSION}.tar.bz2"; \
     tar -xjf "samtools-${SAMTOOLS_VERSION}.tar.bz2"; \
@@ -43,14 +46,20 @@ RUN set -eux; \
     make -j"$(nproc)"; \
     make install; \
     cd /tmp; \
-    rm -rf "samtools-${SAMTOOLS_VERSION}" "samtools-${SAMTOOLS_VERSION}.tar.bz2"; \
+    rm -rf "samtools-${SAMTOOLS_VERSION}" "samtools-${SAMTOOLS_VERSION}.tar.bz2"
+
+RUN set -eux; \
+    cd /tmp; \
     wget -q "https://github.com/arq5x/bedtools2/releases/download/v${BEDTOOLS_VERSION}/bedtools-${BEDTOOLS_VERSION}.tar.gz"; \
     tar -xzf "bedtools-${BEDTOOLS_VERSION}.tar.gz"; \
     cd bedtools2; \
     make -j"$(nproc)"; \
     make install PREFIX=/usr/local; \
     cd /tmp; \
-    rm -rf bedtools2 "bedtools-${BEDTOOLS_VERSION}.tar.gz"; \
+    rm -rf bedtools2 "bedtools-${BEDTOOLS_VERSION}.tar.gz"
+
+RUN set -eux; \
+    cd /tmp; \
     wget -q "https://github.com/GregoryFaust/samblaster/archive/refs/tags/${SAMBLASTER_TAG}.tar.gz" -O samblaster-src.tar.gz; \
     tar -xzf samblaster-src.tar.gz; \
     dir="$(echo "${SAMBLASTER_TAG}" | sed 's/^v\.//; s/^v//')"; \
@@ -58,7 +67,9 @@ RUN set -eux; \
     make -j"$(nproc)"; \
     install -m755 samblaster /usr/local/bin/; \
     cd /tmp; \
-    rm -rf samblaster-src.tar.gz samblaster-*; \
+    rm -rf samblaster-src.tar.gz samblaster-*
+
+RUN set -eux; \
     apt-get purge -y --auto-remove \
         build-essential \
         wget \
