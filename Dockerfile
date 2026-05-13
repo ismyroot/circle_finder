@@ -58,12 +58,12 @@ RUN set -eux; \
     cd /tmp; \
     rm -rf bedtools2 "bedtools-${BEDTOOLS_VERSION}.tar.gz"
 
+# GitHub 源码包顶层目录为 samblaster-<标签全名>，如 samblaster-v.0.1.26（勿用 sed 成 0.1.26）
 RUN set -eux; \
     cd /tmp; \
     wget -q "https://github.com/GregoryFaust/samblaster/archive/refs/tags/${SAMBLASTER_TAG}.tar.gz" -O samblaster-src.tar.gz; \
     tar -xzf samblaster-src.tar.gz; \
-    dir="$(echo "${SAMBLASTER_TAG}" | sed 's/^v\.//; s/^v//')"; \
-    cd "samblaster-${dir}"; \
+    cd "samblaster-${SAMBLASTER_TAG}"; \
     make -j"$(nproc)"; \
     install -m755 samblaster /usr/local/bin/; \
     cd /tmp; \
